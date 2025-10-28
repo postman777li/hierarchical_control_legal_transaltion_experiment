@@ -6,7 +6,7 @@
 import sys
 import os
 from pathlib import Path
-
+from dotenv import load_dotenv
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -32,11 +32,31 @@ def reset_collections(host: str = "localhost", port: str = "19530"):
             dimension = 2560
             print(f"✓ 检测到豆包模型，使用 {dimension} 维向量")
         else:
-            dimension = 768
-            print(f"✓ 使用默认 {dimension} 维向量")
+            #改了
+            # dimension = 768
+            # print(f"✓ 使用默认 {dimension} 维向量")
+            try:
+                dimension = int(os.getenv("EMBEDDING_DIM", "1536"))  # 默认 1536
+                print(f"✓ 从 .env 读取维度: {dimension}")
+            except ValueError:
+                dimension = 1536  # 如果转换失败，使用默认值
+                print(f"⚠️  无法从 .env 读取维度，使用默认 {dimension}")
         
-        collections = ["legal_terms", "legal_documents", "translation_memory"]
-        
+        # collections = ["legal_terms", "legal_documents", "translation_memory"]
+        #改
+        # tm_collection_name = os.getenv("TM_COLLECTION", "tm_zh_en")  # 默认 tm_zh_en
+        # collections = [tm_collection_name]  # 只处理 TM 集合
+        # print(f"✓ 从 .env 读取要重置的集合: {tm_collection_name}")
+        # 获取要重置的集合名称 (从 .env 读取)
+        tm_collection_name = os.getenv("TM_COLLECTION")
+        if not tm_collection_name:
+            print("❌ 错误: .env 文件中未找到 TM_COLLECTION 配置")
+            return
+
+        collections = [tm_collection_name]  # 只处理 TM 集合
+        print(f"✓ 从 .env 读取要重置的集合: {tm_collection_name}")
+
+
         for collection_name in collections:
             # 检查并删除旧 collection
             if utility.has_collection(collection_name):
@@ -80,6 +100,7 @@ def reset_collections(host: str = "localhost", port: str = "19530"):
 
 
 if __name__ == "__main__":
+    load_dotenv()
     import argparse
     parser = argparse.ArgumentParser(description='重置 Milvus collections')
     parser.add_argument('--host', default='localhost', help='Milvus host')

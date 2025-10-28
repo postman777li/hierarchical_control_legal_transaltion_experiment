@@ -10,6 +10,8 @@ import logging
 from pathlib import Path
 from typing import List, Dict, Any
 from tqdm import tqdm
+import os
+from dotenv import load_dotenv
 
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -152,6 +154,7 @@ def import_from_parallel_corpus(file_path: Path, tm_db: TranslationMemoryDB,
 
 
 def main():
+    load_dotenv()
     parser = argparse.ArgumentParser(description='导入翻译记忆到数据库')
     parser.add_argument('input_file', type=Path, help='输入数据文件（JSON格式）')
     parser.add_argument('--source-lang', '-s', default='zh', help='源语言代码 (默认: zh)')
@@ -170,8 +173,15 @@ def main():
         return 1
     
     # 初始化 TM 数据库
-    tm_db = TranslationMemoryDB(bm25_index_path=args.tm_db_path)
-    
+    # tm_db = TranslationMemoryDB(bm25_index_path=args.tm_db_path)
+    # 初始化 TM 数据库
+    # 从 .env 读取要操作的集合名称
+    collection_name = os.getenv("TM_COLLECTION", "tm_zh_en_v2")  # 默认用 tm_zh_en_v2
+    if collection_name == "translation_memory":
+        logger.warning("警告：正在使用默认的 'translation_memory' 集合，请在 .env 中设置 TM_COLLECTION=tm_zh_en_v2")
+
+    logger.info(f"正在使用 Milvus 集合: {collection_name}")
+    tm_db = TranslationMemoryDB(collection_name=collection_name, bm25_index_path=args.tm_db_path)
     # 导入数据
     success_count = import_from_parallel_corpus(
         file_path=args.input_file,
